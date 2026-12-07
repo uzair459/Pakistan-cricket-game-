@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uzair Pakistan Cricket</title>
+<style>
+body{background:#075c27;color:white;text-align:center;font-family:Arial}
+h1{color:gold}
+button{padding:18px;margin:8px;font-size:20px;border-radius:12px}
+#score{font-size:25px}
+</style>
+</head>
+<body>
+<h1>🇵🇰 UZAIR CRICKET GAME</h1>
+<h2>Pakistan Cricket Stadium</h2>
+<div id="score">Runs: 0 | Balls: 0</div>
+<h2 id="result">Ready to Play!</h2>
+<button onclick="hit(1)">Bat 🏏</button>
+<button onclick="hit(2)">Six 🚀</button>
+<button onclick="hit(3)">Four</button>
+<script>
+let runs=0,balls=0;
+function hit(n){
+if(balls>=6){return}
+let r=Math.floor(Math.random()*7);
+runs+=r;
+balls++;
+document.getElementById("score").innerText="Runs: "+runs+" | Balls: "+balls;
+document.getElementById("result").innerText=
+r===0?"OUT!":r+" RUNS! 🇵🇰";
+}
+</script>
+</body>
+</html>
