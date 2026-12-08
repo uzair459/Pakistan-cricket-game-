@@ -1,34 +1,175 @@
+
 <!DOCTYPE html>
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Uzair Pakistan Cricket</title>
+<title>Uzair Pakistan Cricket 3D</title>
 <style>
-body{background:#075c27;color:white;text-align:center;font-family:Arial}
-h1{color:gold}
-button{padding:18px;margin:8px;font-size:20px;border-radius:12px}
-#score{font-size:25px}
+*{box-sizing:border-box}
+body{margin:0;background:#061b12;color:white;font-family:Arial;text-align:center}
+h1{color:#ffd700;margin:12px 0}
+#score{font-size:20px;padding:10px}
+canvas{width:100%;max-width:600px;height:390px;background:#174d28;display:block;margin:auto}
+.controls{padding:12px}
+button{padding:16px 22px;margin:6px;border:0;border-radius:12px;font-size:19px;font-weight:bold;background:#e5bd24;color:#102b18}
+button:active{background:white}
+#message{font-size:19px;color:#ffd700;min-height:28px}
 </style>
 </head>
 <body>
-<h1>🇵🇰 UZAIR CRICKET GAME</h1>
-<h2>Pakistan Cricket Stadium</h2>
-<div id="score">Runs: 0 | Balls: 0</div>
-<h2 id="result">Ready to Play!</h2>
-<button onclick="hit(1)">Bat 🏏</button>
-<button onclick="hit(2)">Six 🚀</button>
-<button onclick="hit(3)">Four</button>
+<h1>🇵🇰 UZAIR CRICKET 3D</h1>
+<h3>PAKISTAN CRICKET STADIUM</h3>
+<div id="score">Runs: 0 | Balls: 0 | Wickets: 0</div>
+<canvas id="game" width="600" height="390"></canvas>
+<div id="message">Ready to Play!</div>
+<div class="controls">
+<button onclick="bat()">🏏 BAT</button>
+<button onclick="bowl()">🎯 BOWL</button>
+<button onclick="restart()">🔄 RESTART</button>
+</div>
 <script>
-let runs=0,balls=0;
-function hit(n){
-if(balls>=6){return}
-let r=Math.floor(Math.random()*7);
-runs+=r;
-balls++;
-document.getElementById("score").innerText="Runs: "+runs+" | Balls: "+balls;
-document.getElementById("result").innerText=
-r===0?"OUT!":r+" RUNS! 🇵🇰";
+const c=document.getElementById("game");
+const ctx=c.getContext("2d");
+let runs=0,balls=0,wickets=0;
+let ball=null,mode="bat",message="Ready to Play!";
+let swing=0,fielders=[];
+function score(){
+document.getElementById("score").innerText=
+`Runs: ${runs} | Balls: ${balls} | Wickets: ${wickets}`;
 }
+function draw(){
+ctx.clearRect(0,0,600,390);
+
+// Sky and stadium
+let sky=ctx.createLinearGradient(0,0,0,180);
+sky.addColorStop(0,"#071d36");
+sky.addColorStop(1,"#3288a0");
+ctx.fillStyle=sky;ctx.fillRect(0,0,600,390);
+
+// Stadium stands
+ctx.fillStyle="#444b50";
+ctx.fillRect(0,100,600,90);
+ctx.fillStyle="#e5bd24";
+for(let x=10;x<600;x+=24){
+ctx.fillRect(x,110,12,9);
+ctx.fillRect(x,132,12,9);
+}
+ctx.fillStyle="#fff";
+ctx.font="bold 22px Arial";
+ctx.fillText("PAKISTAN  🟢",210,90);
+
+// Ground
+ctx.fillStyle="#16733c";
+ctx.beginPath();
+ctx.moveTo(0,190);ctx.lineTo(600,190);
+ctx.lineTo(600,390);ctx.lineTo(0,390);
+ctx.fill();
+
+// Ground boundary
+ctx.strokeStyle="white";ctx.lineWidth=3;
+ctx.beginPath();ctx.ellipse(300,340,280,90,0,0,Math.PI*2);ctx.stroke();
+
+// Pitch
+ctx.fillStyle="#c9a477";
+ctx.beginPath();
+ctx.moveTo(240,190);ctx.lineTo(360,190);
+ctx.lineTo(390,390);ctx.lineTo(210,390);
+ctx.fill();
+
+// Pitch lines
+ctx.strokeStyle="white";ctx.lineWidth=3;
+ctx.beginPath();ctx.moveTo(245,235);ctx.lineTo(355,235);
+ctx.moveTo(220,365);ctx.lineTo(380,365);
+ctx.stroke();
+
+// Wickets
+ctx.fillStyle="white";
+for(let x of [280,290,300]){
+ctx.fillRect(x,335,4,32);
+}
+
+// Batsman
+ctx.fillStyle="white";
+ctx.beginPath();ctx.arc(300,300,12,0,Math.PI*2);ctx.fill();
+ctx.fillRect(291,313,18,32);
+ctx.fillStyle="green";
+ctx.fillRect(290,314,20,20);
+ctx.strokeStyle="#c89b53";ctx.lineWidth=7;
+ctx.beginPath();
+ctx.moveTo(310,320);ctx.lineTo(340,280+swing);
+ctx.stroke();
+
+// Bowler
+ctx.fillStyle="white";
+ctx.beginPath();ctx.arc(300,205,9,0,Math.PI*2);ctx.fill();
+ctx.fillRect(294,214,12,23);
+
+// Ball
+if(ball){
+ctx.fillStyle="#d71920";
+ctx.beginPath();ctx.arc(ball.x,ball.y,ball.size,0,Math.PI*2);ctx.fill();
+ctx.strokeStyle="white";ctx.lineWidth=1;
+ctx.beginPath();ctx.arc(ball.x,ball.y,ball.size-2,0,Math.PI);ctx.stroke();
+}
+
+// Fielders
+for(let i=0;i<6;i++){
+let x=70+i*90,y=220+(i%2)*35;
+ctx.fillStyle="#fff";
+ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();
+ctx.fillStyle="#008b45";ctx.fillRect(x-7,y+8,14,22);
+}
+}
+function update(){
+if(ball && ball.moving){
+ball.y+=ball.speed;
+ball.size+=0.12;
+if(ball.y>330){
+ball.moving=false;
+balls++;
+if(!ball.hit){
+if(Math.random()<0.25){wickets++;message="OUT! Wicket lost!";}
+else message="Dot Ball!";
+}
+score();
+ball=null;
+if(balls>=6){message+=" Over Complete!";}
+}
+}
+draw();
+requestAnimationFrame(update);
+}
+function bowl(){
+if(ball||balls>=6||wickets>=3)return;
+message="Bowling...";
+ball={x:300,y:225,size:5,speed:3,moving:true,hit:false};
+}
+function bat(){
+if(!ball||!ball.moving)return;
+if(ball.y>255&&ball.y<330){
+ball.hit=true;
+ball.moving=false;
+let shot=Math.floor(Math.random()*6);
+let values=[0,1,2,3,4,6];
+let result=values[shot];
+runs+=result;
+message=result===6?"SIX! 🚀":result===4?"FOUR! 🔥":result===0?"Missed!":result+" Runs!";
+balls++;
+score();
+ball=null;
+swing=20;
+setTimeout(()=>swing=0,300);
+}else{
+message="Wait for the ball!";
+}
+}
+function restart(){
+runs=0;balls=0;wickets=0;ball=null;
+message="New Match Started!";
+score();draw();
+}
+draw();
+update();
 </script>
 </body>
 </html>
